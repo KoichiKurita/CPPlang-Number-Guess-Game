@@ -37,7 +37,7 @@ jobs:
 
       # C++ はコンパイルの様子を記録してデータベースを作るため、ビルドより前に初期化する
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@1fc58d04a4d4374f921bdac573c3811c240f9c26 # v4.39.2
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: c-cpp
           build-mode: manual
@@ -52,6 +52,6 @@ jobs:
           cmake --build --preset qt
 
       - name: Perform CodeQL analysis
-        uses: github/codeql-action/analyze@1fc58d04a4d4374f921bdac573c3811c240f9c26 # v4.39.2
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: "/language:c-cpp"

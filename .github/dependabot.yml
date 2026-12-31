@@ -26,6 +26,10 @@ updates:
         patterns:
           - actions/upload-artifact
           - actions/download-artifact
+      # init・analyze・upload-sarif は同じバージョンでないと動かないため、同時に更新する
+      codeql-actions:
+        patterns:
+          - github/codeql-action*
 
   # Lint で使う clang-format / clang-tidy（tools/lint/requirements.txt）
   - package-ecosystem: pip
