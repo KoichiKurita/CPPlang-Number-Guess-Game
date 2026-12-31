@@ -131,3 +131,44 @@ TEST(GameSessionTest, RecordsPlayedAtFromClock) {
     ASSERT_EQ(repo.records().size(), 1u);
     EXPECT_EQ(repo.records()[0].playedAt, std::optional<std::int64_t>(1793716507));
 }
+
+namespace {
+
+// Easy の上限の回数まで、外れの予想（1）を続ける。最後の結果を返す
+GuessOutcome missUntilLimit(GameSession& session) {
+    GuessOutcome outcome{TooSmall{0}, std::nullopt};
+    for (int i = 0; i < Difficulty::Easy().maxAttempts; ++i) {
+        outcome = session.submitGuess(1);
+    }
+    return outcome;
+}
+
+} // namespace
+
+// 上限の回数まで外したらゲームオーバーで終了し、スコアは保存しない
+TEST(GameSessionTest, GameOverEndsGameWithoutSavingScore) {
+    MockRandom random(5);
+    FakeScoreRepository repo;
+    FixedClock clock;
+    GameSession session(random, repo, clock);
+    session.start("Ko1", Difficulty::Easy());
+
+    const GuessOutcome outcome = missUntilLimit(session);
+
+    ASSERT_TRUE(std::holds_alternative<GameOver>(outcome.event));
+    EXPECT_EQ(std::get<GameOver>(outcome.event).answer, 5);
+    EXPECT_FALSE(outcome.report.has_value());
+    EXPECT_TRUE(repo.records().empty());
+}
+
+TEST(GameSessionTest, GuessAfterGameOverThrows) {
+    MockRandom random(5);
+    FakeScoreRepository repo;
+    FixedClock clock;
+    GameSession session(random, repo, clock);
+    session.start("Ko1", Difficulty::Easy());
+    missUntilLimit(session);
+
+    EXPECT_FALSE(session.isPlaying());
+    EXPECT_THROW(session.submitGuess(5), std::logic_error);
+}

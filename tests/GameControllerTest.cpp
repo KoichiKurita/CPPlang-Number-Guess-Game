@@ -127,3 +127,21 @@ TEST(GameControllerTest, LoadFailureStillSavesButSkipsBestScore) {
     EXPECT_NE(ui.warnings()[0].find("Could not read past scores"), std::string::npos);
     EXPECT_FALSE(ui.bestScoreShown().has_value()); // 比較できないので表示しない
 }
+
+// ゲームオーバーになったら、記録を表示せず、保存もせずに終了する
+TEST(GameControllerTest, StopsAtGameOverWithoutSavingScore) {
+    MockRandom random(5);
+    FakeScoreRepository repo;
+    MockUI ui(Difficulty::Easy(), std::queue<int>({1, 2, 3, 4, 6, 7, 5})); // 7 回目は届かない
+
+    FixedClock clock;
+    GameController controller(random, repo, clock, ui);
+    controller.run();
+
+    const auto& events = ui.events();
+    ASSERT_EQ(events.size(), 6u);
+    ASSERT_TRUE(std::holds_alternative<GameOver>(events.back()));
+    EXPECT_EQ(std::get<GameOver>(events.back()).answer, 5);
+    EXPECT_TRUE(repo.records().empty());
+    EXPECT_FALSE(ui.bestScoreShown().has_value());
+}

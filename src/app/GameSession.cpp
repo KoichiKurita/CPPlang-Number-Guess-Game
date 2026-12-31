@@ -25,7 +25,8 @@ GuessOutcome GameSession::submitGuess(int value) {
     state_ = next;
 
     GuessOutcome outcome{event, std::nullopt};
-    if (state_->finished) {
+    // スコアは正解したときだけ保存する（上限に達して終わった場合は保存しない）
+    if (state_->won) {
         outcome.report = recordScore(
             ScoreRecord{player_, state_->diff.name, state_->attempts, clock_.nowUnixSeconds()});
     }
