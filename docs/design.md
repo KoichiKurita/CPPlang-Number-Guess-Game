@@ -24,6 +24,7 @@ classDiagram
         +int min
         +int max
         +string name
+        +int maxAttempts
         +Easy()$ Difficulty
         +Normal()$ Difficulty
         +Hard()$ Difficulty
@@ -33,12 +34,13 @@ classDiagram
         +int answer
         +int attempts
         +bool finished
+        +bool won
     }
     class GameEvent {
-        <<variant>>
-        TooSmall
-        TooLarge
+        TooSmall(attemptsLeft)
+        TooLarge(attemptsLeft)
         Correct(attempts)
+        GameOver(answer, attempts)
     }
     class ScoreRecord {
         +string player
@@ -93,7 +95,7 @@ sequenceDiagram
     User->>UI: 名前・難易度
     UI->>D: parsePlayerName()
     UI->>S: start(player, difficulty)
-    loop 正解するまで
+    loop 正解するか、上限の回数に達するまで
         User->>UI: 予想した数
         UI->>D: parseGuess()
         Note over UI,D: 不正な入力はここで再入力させる
@@ -104,6 +106,8 @@ sequenceDiagram
             S->>R: loadAll()（過去の最高記録）
             S->>R: save(record)
             S-->>UI: GuessOutcome(event, ScoreReport)
+        else 上限に達した
+            S-->>UI: GuessOutcome(event)（保存しない）
         else 不正解
             S-->>UI: GuessOutcome(event)
         end

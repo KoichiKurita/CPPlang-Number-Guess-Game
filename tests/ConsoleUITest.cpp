@@ -22,6 +22,16 @@ TEST_F(ConsoleUITest, SelectDifficultyRetriesUntilValid) {
     EXPECT_NE(output().find("Please choose 1, 2 or 3."), std::string::npos);
 }
 
+TEST_F(ConsoleUITest, SelectDifficultyShowsRangeAndLimit) {
+    setInput("1\n");
+    ui_.selectDifficulty();
+
+    EXPECT_NE(output().find("1: Easy (1-10, 6 tries)\n"
+                            "2: Normal (1-50, 9 tries)\n"
+                            "3: Hard (1-100, 10 tries)\n"),
+              std::string::npos);
+}
+
 TEST_F(ConsoleUITest, InputGuessRetriesOnInvalidInput) {
     setInput("abc\n5abc\n0\n\n7\n");
 
@@ -55,11 +65,15 @@ TEST_F(ConsoleUITest, RejectsTooLongLine) {
 }
 
 TEST_F(ConsoleUITest, HandleEventPrintsMessages) {
-    ui_.handleEvent(TooSmall{});
-    ui_.handleEvent(TooLarge{});
+    ui_.handleEvent(TooSmall{5});
+    ui_.handleEvent(TooLarge{4});
     ui_.handleEvent(Correct{4});
+    ui_.handleEvent(GameOver{7, 6});
 
-    EXPECT_EQ(output(), "Too small\nToo large\nCorrect! Attempts: 4\n");
+    EXPECT_EQ(output(), "Too small. Attempts left: 5\n"
+                        "Too large. Attempts left: 4\n"
+                        "Correct! Attempts: 4\n"
+                        "Game over! The answer was 7.\n");
 }
 
 // ---- プレイヤー名 ----

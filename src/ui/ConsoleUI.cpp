@@ -4,6 +4,8 @@
 #include "domain/InputParser.h"
 #include "domain/PlayerName.h"
 
+#include <array>
+#include <cstddef>
 #include <iostream>
 #include <type_traits>
 #include <variant>
@@ -43,8 +45,14 @@ std::string ConsoleUI::inputPlayerName() {
 }
 
 Difficulty ConsoleUI::selectDifficulty() {
+    const std::array difficulties{Difficulty::Easy(), Difficulty::Normal(), Difficulty::Hard()};
     while (true) {
-        out_ << "1: Easy  2: Normal  3: Hard\n> " << std::flush;
+        for (std::size_t i = 0; i < difficulties.size(); ++i) {
+            const Difficulty& d = difficulties[i];
+            out_ << (i + 1) << ": " << d.name << " (" << d.min << "-" << d.max << ", "
+                 << d.maxAttempts << " tries)\n";
+        }
+        out_ << "> " << std::flush;
         if (auto diff = parseDifficulty(readLine())) {
             return *diff;
         }
@@ -70,11 +78,13 @@ void ConsoleUI::handleEvent(const GameEvent& event) {
             using T = std::decay_t<decltype(e)>;
 
             if constexpr (std::is_same_v<T, TooSmall>) {
-                out_ << "Too small\n";
+                out_ << "Too small. Attempts left: " << e.attemptsLeft << "\n";
             } else if constexpr (std::is_same_v<T, TooLarge>) {
-                out_ << "Too large\n";
+                out_ << "Too large. Attempts left: " << e.attemptsLeft << "\n";
             } else if constexpr (std::is_same_v<T, Correct>) {
                 out_ << "Correct! Attempts: " << e.attempts << "\n";
+            } else if constexpr (std::is_same_v<T, GameOver>) {
+                out_ << "Game over! The answer was " << e.answer << ".\n";
             }
         },
         event);

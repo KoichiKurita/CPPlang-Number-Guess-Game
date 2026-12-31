@@ -115,7 +115,32 @@ private slots:
         QTest::keyClicks(guess, QStringLiteral("8"));
         QTest::keyClick(guess, Qt::Key_Return);
 
-        QCOMPARE(find<QLabel>(w, "messageLabel")->text(), QStringLiteral("Too large"));
+        QCOMPARE(find<QLabel>(w, "messageLabel")->text(),
+                 QStringLiteral("Too large. Attempts left: 5"));
+    }
+
+    void gameOverShowsAnswerAndStopsInput() {
+        MockRandom random(5);
+        FakeScoreRepository repo;
+        FixedClock clock;
+        GameSession session(random, repo, clock);
+        GameWindow w(session);
+
+        find<QComboBox>(w, "difficultyBox")->setCurrentIndex(0); // Easy（6 回まで）
+        QTest::keyClicks(find<QLineEdit>(w, "nameEdit"), QStringLiteral("Ko1"));
+        QTest::mouseClick(find<QPushButton>(w, "startButton"), Qt::LeftButton);
+        auto* guess = find<QLineEdit>(w, "guessEdit");
+        for (int i = 0; i < 6; ++i) {
+            QTest::keyClicks(guess, QStringLiteral("1"));
+            QTest::keyClick(guess, Qt::Key_Return);
+        }
+
+        QCOMPARE(find<QLabel>(w, "messageLabel")->text(),
+                 QStringLiteral("Game over! The answer was 5."));
+        QVERIFY(!guess->isEnabled());
+        QVERIFY(!session.isPlaying());
+        QVERIFY(repo.records().empty());
+        QCOMPARE(find<QPushButton>(w, "startButton")->text(), QStringLiteral("Start"));
     }
 
     void showsWarningWhenScoreCannotBeSaved() {
