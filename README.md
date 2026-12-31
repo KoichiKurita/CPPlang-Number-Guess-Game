@@ -86,10 +86,10 @@ gh attestation verify .\NumberGuessGame-v<バージョン>-windows-x64.zip --rep
 
 GoogleTest は CMake（FetchContent）が自動で取得します。
 
-### Windows（MSYS2 MINGW64）
+### Windows（MSYS2 UCRT64）
 ```bash
-pacman -S --needed mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake \
-                   mingw-w64-x86_64-ninja mingw-w64-x86_64-qt6-base
+pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake \
+                   mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-qt6-base
 
 cmake --preset qt            # Console 版 + Qt 版 + テスト
 cmake --build --preset qt
@@ -125,8 +125,8 @@ cmake --preset qt && cmake --build --preset qt && ctest --preset qt
 書式は `.clang-format`、静的解析のルールは `.clang-tidy` で定義しています（LLVM 23 系で確認）。
 
 ```bash
-# Windows（MSYS2 MINGW64）での準備
-pacman -S --needed mingw-w64-x86_64-clang mingw-w64-x86_64-clang-tools-extra
+# Windows（MSYS2 UCRT64）での準備
+pacman -S --needed mingw-w64-ucrt-x86_64-clang mingw-w64-ucrt-x86_64-clang-tools-extra
 
 # 書式を整える / 確認する
 git ls-files '*.cpp' '*.h' | xargs clang-format -i
