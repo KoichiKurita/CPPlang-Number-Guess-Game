@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Windows 用の配布 zip を作る（MSYS2 MINGW64 シェルで実行する）
+# Windows 用の配布 zip を作る（MSYS2 UCRT64 シェルで実行する）
 #
 #   使い方: packaging/windows/package.sh <ビルドフォルダ> <出力フォルダ> <バージョン>
 #   例:     packaging/windows/package.sh build/release dist 2.0.0
@@ -26,14 +26,14 @@ stage="${out_dir}/${name}"
 script_dir=$(cd "$(dirname "$0")" && pwd)
 repo_root=$(cd "${script_dir}/../.." && pwd)
 
-: "${MINGW_PREFIX:?run this script in the MSYS2 MINGW64 shell}"
+: "${MINGW_PREFIX:?run this script in the MSYS2 UCRT64 shell}"
 mingw_bin="${MINGW_PREFIX}/bin"
 system_dir="$(cygpath -u "${SYSTEMROOT:-C:\\Windows}")/System32"
 
 # windeployqt のコマンド名は配布元によって異なる
 windeployqt=$(command -v windeployqt6 || command -v windeployqt-qt6 || command -v windeployqt || true)
 if [[ -z ${windeployqt} ]]; then
-    echo "error: windeployqt not found (install mingw-w64-x86_64-qt6-base)" >&2
+    echo "error: windeployqt not found (install mingw-w64-ucrt-x86_64-qt6-base)" >&2
     exit 1
 fi
 
