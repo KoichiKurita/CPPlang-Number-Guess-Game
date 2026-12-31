@@ -21,8 +21,9 @@ struct ScoreReport {
 
 // 1回の予想の結果
 struct GuessOutcome {
-    GameEvent event;                   // TooSmall / TooLarge / Correct
-    std::optional<ScoreReport> report; // 正解してゲームが終わったときだけ値を持つ
+    GameEvent event; // TooSmall / TooLarge / Correct / GameOver
+    // 正解してゲームが終わったときだけ値を持つ（ゲームオーバーでは空）
+    std::optional<ScoreReport> report;
 };
 
 // 1ゲームを「1手ずつ」進めるアプリケーションサービス。
@@ -36,6 +37,7 @@ public:
     void start(std::string player, Difficulty diff);
 
     // 1回予想する。正解したらスコアを保存し、結果を report に入れて返す。
+    // 上限の回数に達したら GameOver を返して終了する（スコアは保存しない）。
     // start() の前や、終了後に呼ぶと std::logic_error を投げる。
     GuessOutcome submitGuess(int value);
 
