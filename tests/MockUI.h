@@ -1,6 +1,7 @@
 #pragma once
 #include "app/ports/IGameUI.h"
 
+#include <cstddef>
 #include <optional>
 #include <queue>
 #include <string>
@@ -28,7 +29,21 @@ public:
         return player_;
     }
 
-    Difficulty selectDifficulty() override { return diff_; }
+    // 次に難易度を選ぶ前に、ランキングを1回表示させる
+    void openRankingFirst() { openRanking_ = true; }
+
+    MenuChoice selectMenu() override {
+        if (openRanking_) {
+            openRanking_ = false;
+            return ShowRanking{};
+        }
+        return diff_;
+    }
+
+    void showRanking(const std::string& difficulty,
+                     const std::vector<RankingEntry>& entries) override {
+        rankingsShown_.emplace_back(difficulty, entries.size());
+    }
 
     int inputGuess(const Difficulty& /*diff*/) override {
         if (guesses_.empty()) {
@@ -60,6 +75,10 @@ public:
     const std::vector<GameEvent>& events() const { return events_; }
     const std::optional<BestScoreShown>& bestScoreShown() const { return bestScoreShown_; }
     const std::vector<std::string>& warnings() const { return warnings_; }
+    // 表示されたランキングの難易度と件数（表示された順）
+    const std::vector<std::pair<std::string, std::size_t>>& rankingsShown() const {
+        return rankingsShown_;
+    }
     int nameRequests() const { return nameRequests_; }
     int playAgainRequests() const { return playAgainRequests_; }
 
@@ -71,6 +90,8 @@ private:
     std::vector<GameEvent> events_;
     std::optional<BestScoreShown> bestScoreShown_;
     std::vector<std::string> warnings_;
+    std::vector<std::pair<std::string, std::size_t>> rankingsShown_;
+    bool openRanking_ = false;
     int nameRequests_ = 0;
     int playAgainRequests_ = 0;
 };

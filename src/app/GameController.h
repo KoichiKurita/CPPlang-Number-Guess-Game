@@ -20,6 +20,9 @@ public:
 private:
     // 1ゲームを、難易度の選択から終了まで進める
     void playOneGame(const std::string& player);
+    // 難易度が選ばれるまでメニューを繰り返す（ランキングを見たら、メニューに戻る）
+    Difficulty chooseDifficulty();
+    void showRankings();
     void showReport(const ScoreReport& report);
 
     GameSession session_;

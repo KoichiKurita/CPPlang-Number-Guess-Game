@@ -1,6 +1,7 @@
 # UI: app のポート（IGameUI）のコンソール実装。
 add_library(ngg_ui
     ConsoleUI.cpp
+    LocalTime.cpp
 )
 add_library(ngg::ui ALIAS ngg_ui)
 ngg_enable_clang_tidy(ngg_ui)

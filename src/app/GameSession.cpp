@@ -48,6 +48,19 @@ int GameSession::attempts() const {
     return state_ ? state_->attempts : 0;
 }
 
+RankingReport GameSession::rankings() const {
+    RankingReport report;
+    try {
+        const std::vector<ScoreRecord> records = repo_.loadAll();
+        for (const Difficulty& diff : Difficulty::All()) {
+            report.rankings.push_back({diff.name, rankScores(records, diff.name)});
+        }
+    } catch (const ScoreRepositoryError& e) {
+        report.warning = std::string("Could not read past scores: ") + e.what();
+    }
+    return report;
+}
+
 ScoreReport GameSession::recordScore(const ScoreRecord& record) {
     ScoreReport report;
 

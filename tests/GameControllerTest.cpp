@@ -5,8 +5,11 @@
 #include "MockUI.h"
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <string>
+#include <utility>
 #include <variant>
+#include <vector>
 
 TEST(GameControllerTest, PlaysUntilCorrectAndSavesScore) {
     MockRandom random(5);
@@ -195,4 +198,38 @@ TEST(GameControllerTest, InputClosedInSecondGameKeepsFirstScore) {
 
     EXPECT_THROW(controller.run(), InputClosedError);
     EXPECT_EQ(repo.records().size(), 1u);
+}
+
+// ---- ランキング ----
+TEST(GameControllerTest, ShowsRankingsThenReturnsToMenu) {
+    MockRandom random(5);
+    FakeScoreRepository repo({{"Bob", "Hard", 3}});
+    MockUI ui(Difficulty::Easy(), std::queue<int>({5}));
+    ui.openRankingFirst();
+
+    FixedClock clock;
+    GameController(random, repo, clock, ui).run();
+
+    const std::vector<std::pair<std::string, std::size_t>> expected{
+        {"Easy", 0},
+        {"Normal", 0},
+        {"Hard", 1},
+    };
+    EXPECT_EQ(ui.rankingsShown(), expected);
+    EXPECT_EQ(repo.records().size(), 2u); // ランキングを見たあと、ゲームを最後まで遊べる
+}
+
+TEST(GameControllerTest, RankingLoadFailureShowsWarningAndContinues) {
+    MockRandom random(5);
+    FakeScoreRepository repo;
+    repo.failOnLoad = true;
+    MockUI ui(Difficulty::Easy(), std::queue<int>({1, 1, 1, 1, 1, 1})); // ゲームオーバーまで
+    ui.openRankingFirst();
+
+    FixedClock clock;
+    EXPECT_NO_THROW(GameController(random, repo, clock, ui).run());
+
+    EXPECT_TRUE(ui.rankingsShown().empty());
+    ASSERT_EQ(ui.warnings().size(), 1u);
+    EXPECT_EQ(ui.events().size(), 6u);
 }
