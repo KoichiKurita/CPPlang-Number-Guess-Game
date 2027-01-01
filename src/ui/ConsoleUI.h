@@ -16,6 +16,7 @@ public:
     int inputGuess(const Difficulty& diff) override;
     void handleEvent(const GameEvent& event) override;
     void showBestScore(const ScoreRecord& best, bool isNewRecord) override;
+    bool askPlayAgain() override;
     void showWarning(const std::string& message) override;
 
 private:

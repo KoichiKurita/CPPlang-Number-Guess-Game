@@ -116,6 +116,8 @@ sequenceDiagram
 
 Console 版は `GameController` がこの流れをループで回し、Qt 版は `GameWindow` がボタンや Enter キーのイベントごとに `submitGuess` を 1 回呼びます。
 
+Console 版では、1 ゲームが終わるたびに `IGameUI::askPlayAgain` で続けるかを確認し、名前を引き継いで難易度の選択に戻ります。
+
 ## 4. エラー処理の方針
 
 失敗の種類によって、表し方と扱う場所を分けています。

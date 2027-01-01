@@ -98,6 +98,16 @@ void ConsoleUI::showBestScore(const ScoreRecord& best, bool isNewRecord) {
          << best.player << "\n";
 }
 
+bool ConsoleUI::askPlayAgain() {
+    while (true) {
+        out_ << "Play again? (y/n): " << std::flush;
+        if (const auto answer = parseYesNo(readLine())) {
+            return *answer;
+        }
+        out_ << "Please enter y or n.\n";
+    }
+}
+
 void ConsoleUI::showWarning(const std::string& message) {
     out_ << "Warning: " << message << "\n";
 }

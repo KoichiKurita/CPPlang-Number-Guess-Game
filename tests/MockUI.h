@@ -9,6 +9,7 @@
 
 // 決められたプレイヤー名・難易度・予想値を順に返す UI。
 // 予想値を使い切ったら、EOF と同じく InputClosedError を投げる。
+// 「もう一度遊ぶか」には、既定では「いいえ」と答える（playAgainWith で続けて遊ぶ難易度を指定できる）。
 class MockUI : public IGameUI {
 public:
     struct BestScoreShown {
@@ -19,7 +20,13 @@ public:
     MockUI(Difficulty diff, std::queue<int> guesses, std::string player = "Ko1")
         : player_(std::move(player)), diff_(std::move(diff)), guesses_(std::move(guesses)) {}
 
-    std::string inputPlayerName() override { return player_; }
+    // ゲームが終わるたびに「はい」と答え、次のゲームで選ぶ難易度を追加する
+    void playAgainWith(Difficulty diff) { replays_.push(std::move(diff)); }
+
+    std::string inputPlayerName() override {
+        ++nameRequests_;
+        return player_;
+    }
 
     Difficulty selectDifficulty() override { return diff_; }
 
@@ -38,17 +45,32 @@ public:
         bestScoreShown_ = BestScoreShown{best, isNewRecord};
     }
 
+    bool askPlayAgain() override {
+        ++playAgainRequests_;
+        if (replays_.empty()) {
+            return false;
+        }
+        diff_ = replays_.front();
+        replays_.pop();
+        return true;
+    }
+
     void showWarning(const std::string& message) override { warnings_.push_back(message); }
 
     const std::vector<GameEvent>& events() const { return events_; }
     const std::optional<BestScoreShown>& bestScoreShown() const { return bestScoreShown_; }
     const std::vector<std::string>& warnings() const { return warnings_; }
+    int nameRequests() const { return nameRequests_; }
+    int playAgainRequests() const { return playAgainRequests_; }
 
 private:
     std::string player_;
     Difficulty diff_;
     std::queue<int> guesses_;
+    std::queue<Difficulty> replays_;
     std::vector<GameEvent> events_;
     std::optional<BestScoreShown> bestScoreShown_;
     std::vector<std::string> warnings_;
+    int nameRequests_ = 0;
+    int playAgainRequests_ = 0;
 };
