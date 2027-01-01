@@ -31,6 +31,7 @@ add_executable(GameTests
     RandomMTTest.cpp
     PlayerNameTest.cpp
     HighScoreTest.cpp
+    RankingTest.cpp
     CsvTest.cpp
     CsvScoreRepositoryTest.cpp
     ScoreFilePathTest.cpp

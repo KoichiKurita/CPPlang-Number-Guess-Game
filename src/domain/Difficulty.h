@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <string>
 
 struct Difficulty {
@@ -15,4 +16,7 @@ struct Difficulty {
     static Difficulty Normal() { return {1, 50, "Normal", 9}; }
 
     static Difficulty Hard() { return {1, 100, "Hard", 10}; }
+
+    // すべての難易度（易しい順）
+    static std::array<Difficulty, 3> All() { return {Easy(), Normal(), Hard()}; }
 };
