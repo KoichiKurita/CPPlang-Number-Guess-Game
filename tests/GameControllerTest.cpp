@@ -145,3 +145,54 @@ TEST(GameControllerTest, StopsAtGameOverWithoutSavingScore) {
     EXPECT_TRUE(repo.records().empty());
     EXPECT_FALSE(ui.bestScoreShown().has_value());
 }
+
+// ---- 続けて遊ぶ ----
+TEST(GameControllerTest, PlaysAgainWithSamePlayerAndNewDifficulty) {
+    MockRandom random(5);
+    FakeScoreRepository repo;
+    MockUI ui(Difficulty::Easy(), std::queue<int>({5, 3, 5}), "Alice"); // 1 回で正解 → 2 回で正解
+    ui.playAgainWith(Difficulty::Hard());
+
+    FixedClock clock;
+    GameController(random, repo, clock, ui).run();
+
+    EXPECT_EQ(ui.nameRequests(), 1); // 名前は最初の 1 回だけ聞く
+    EXPECT_EQ(ui.playAgainRequests(), 2);
+    EXPECT_EQ(random.callCount(), 2); // ゲームごとに答えを決め直す
+    ASSERT_EQ(repo.records().size(), 2u);
+    EXPECT_EQ(repo.records()[0].player, "Alice");
+    EXPECT_EQ(repo.records()[0].difficulty, "Easy");
+    EXPECT_EQ(repo.records()[0].attempts, 1);
+    EXPECT_EQ(repo.records()[1].player, "Alice");
+    EXPECT_EQ(repo.records()[1].difficulty, "Hard");
+    EXPECT_EQ(repo.records()[1].attempts, 2); // 回数は前のゲームから引き継がない
+}
+
+TEST(GameControllerTest, CanPlayAgainAfterGameOver) {
+    MockRandom random(5);
+    FakeScoreRepository repo;
+    MockUI ui(Difficulty::Easy(), std::queue<int>({1, 1, 1, 1, 1, 1, 5})); // ゲームオーバー → 正解
+    ui.playAgainWith(Difficulty::Easy());
+
+    FixedClock clock;
+    GameController(random, repo, clock, ui).run();
+
+    ASSERT_EQ(ui.events().size(), 7u);
+    EXPECT_TRUE(std::holds_alternative<GameOver>(ui.events()[5]));
+    EXPECT_TRUE(std::holds_alternative<Correct>(ui.events()[6]));
+    EXPECT_EQ(repo.records().size(), 1u);
+}
+
+// 2 ゲーム目の途中で入力が閉じられても、1 ゲーム目の記録は残る
+TEST(GameControllerTest, InputClosedInSecondGameKeepsFirstScore) {
+    MockRandom random(5);
+    FakeScoreRepository repo;
+    MockUI ui(Difficulty::Easy(), std::queue<int>({5, 1}));
+    ui.playAgainWith(Difficulty::Easy());
+
+    FixedClock clock;
+    GameController controller(random, repo, clock, ui);
+
+    EXPECT_THROW(controller.run(), InputClosedError);
+    EXPECT_EQ(repo.records().size(), 1u);
+}

@@ -31,6 +31,10 @@ public:
     // ゲーム終了後に、その難易度の最高記録を表示する
     virtual void showBestScore(const ScoreRecord& best, bool isNewRecord) = 0;
 
+    // もう一度遊ぶかを確認する。有効な答えが入力されるまで返らない。
+    // 入力が閉じられたら InputClosedError を投げる。
+    virtual bool askPlayAgain() = 0;
+
     // ゲームは続行できるが、利用者に知らせるべき問題（スコアの保存失敗など）
     virtual void showWarning(const std::string& message) = 0;
 };

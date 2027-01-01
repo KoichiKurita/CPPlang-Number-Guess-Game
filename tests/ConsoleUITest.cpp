@@ -112,3 +112,21 @@ TEST_F(ConsoleUITest, ShowWarningPrefixesMessage) {
 
     EXPECT_EQ(output(), "Warning: disk full\n");
 }
+
+// ---- もう一度遊ぶか ----
+TEST_F(ConsoleUITest, AskPlayAgainRetriesUntilYesOrNo) {
+    setInput("\nmaybe\nYes\nn\n");
+
+    EXPECT_TRUE(ui_.askPlayAgain());
+    EXPECT_FALSE(ui_.askPlayAgain());
+    EXPECT_EQ(output(), "Play again? (y/n): Please enter y or n.\n"
+                        "Play again? (y/n): Please enter y or n.\n"
+                        "Play again? (y/n): "
+                        "Play again? (y/n): ");
+}
+
+TEST_F(ConsoleUITest, AskPlayAgainThrowsOnEof) {
+    setInput("");
+
+    EXPECT_THROW(ui_.askPlayAgain(), InputClosedError);
+}
