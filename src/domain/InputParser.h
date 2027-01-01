@@ -6,6 +6,7 @@
 #include <charconv>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <system_error>
 #include <variant>
@@ -62,4 +63,22 @@ inline std::optional<Difficulty> parseDifficulty(std::string_view text) {
         case 2:  return Difficulty::Normal();
         default: return Difficulty::Hard();
     }
+}
+
+// 「はい／いいえ」の入力を解析する。y・yes なら true、n・no なら false（大文字・小文字は区別しない）。
+// それ以外（空行を含む）は std::nullopt とし、UI に聞き直させる。
+inline std::optional<bool> parseYesNo(std::string_view text) {
+    std::string answer(strutil::trim(text));
+    for (char& c : answer) {
+        if (c >= 'A' && c <= 'Z') {
+            c = static_cast<char>(c - 'A' + 'a');
+        }
+    }
+    if (answer == "y" || answer == "yes") {
+        return true;
+    }
+    if (answer == "n" || answer == "no") {
+        return false;
+    }
+    return std::nullopt;
 }

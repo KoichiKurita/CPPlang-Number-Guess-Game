@@ -1,6 +1,7 @@
 #include "domain/InputParser.h"
 #include <gtest/gtest.h>
 
+#include <optional>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -83,4 +84,20 @@ TEST(InputParserTest, ParseDifficultyRejectsInvalidChoices) {
     EXPECT_FALSE(parseDifficulty("4").has_value());
     EXPECT_FALSE(parseDifficulty("").has_value());
     EXPECT_FALSE(parseDifficulty("easy").has_value());
+}
+
+// ---- はい／いいえ ----
+TEST(InputParserTest, ParseYesNoAcceptsYesAndNo) {
+    for (const char* text : {"y", "Y", "yes", "YES", " y \r"}) {
+        EXPECT_EQ(parseYesNo(text), std::optional<bool>(true)) << "input: " << text;
+    }
+    for (const char* text : {"n", "N", "no", "No", "\tn"}) {
+        EXPECT_EQ(parseYesNo(text), std::optional<bool>(false)) << "input: " << text;
+    }
+}
+
+TEST(InputParserTest, ParseYesNoRejectsOtherInput) {
+    for (const char* text : {"", "   ", "1", "yy", "yes!", "nope"}) {
+        EXPECT_EQ(parseYesNo(text), std::nullopt) << "input: " << text;
+    }
 }
