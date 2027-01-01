@@ -6,6 +6,7 @@
 #include "domain/Difficulty.h"
 #include "domain/GameEvent.h"
 #include "domain/GameState.h"
+#include "domain/Ranking.h"
 #include "domain/ScoreRecord.h"
 
 #include <optional>
@@ -24,6 +25,18 @@ struct GuessOutcome {
     GameEvent event; // TooSmall / TooLarge / Correct / GameOver
     // 正解してゲームが終わったときだけ値を持つ（ゲームオーバーでは空）
     std::optional<ScoreReport> report;
+};
+
+// 1つの難易度のランキング
+struct Ranking {
+    std::string difficulty;
+    std::vector<RankingEntry> entries; // 記録がなければ空
+};
+
+// ランキングの読み込みの結果
+struct RankingReport {
+    std::vector<Ranking> rankings;      // 難易度ごと（易しい順）。読み込めなければ空
+    std::optional<std::string> warning; // 読み込みに失敗したときの警告
 };
 
 // 1ゲームを「1手ずつ」進めるアプリケーションサービス。
@@ -45,6 +58,9 @@ public:
     // isPlaying() でなくても、最後に始めた難易度を返す
     [[nodiscard]] const Difficulty& difficulty() const;
     [[nodiscard]] int attempts() const;
+
+    // 保存済みのスコアから、難易度ごとのランキングを作る。ゲームの途中でも呼べる。
+    [[nodiscard]] RankingReport rankings() const;
 
 private:
     ScoreReport recordScore(const ScoreRecord& record);

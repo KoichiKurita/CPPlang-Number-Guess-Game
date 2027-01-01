@@ -172,3 +172,35 @@ TEST(GameSessionTest, GuessAfterGameOverThrows) {
     EXPECT_FALSE(session.isPlaying());
     EXPECT_THROW(session.submitGuess(5), std::logic_error);
 }
+
+// ---- ランキング ----
+TEST(GameSessionTest, RankingsAreGroupedByDifficulty) {
+    MockRandom random(5);
+    FakeScoreRepository repo({{"A", "Easy", 4}, {"B", "Hard", 7}, {"C", "Easy", 2}});
+    FixedClock clock;
+    const GameSession session(random, repo, clock);
+
+    const RankingReport report = session.rankings(); // ゲームを始める前でも呼べる
+
+    EXPECT_FALSE(report.warning.has_value());
+    ASSERT_EQ(report.rankings.size(), 3u);
+    EXPECT_EQ(report.rankings[0].difficulty, "Easy");
+    ASSERT_EQ(report.rankings[0].entries.size(), 2u);
+    EXPECT_EQ(report.rankings[0].entries[0].record.player, "C");
+    EXPECT_EQ(report.rankings[1].difficulty, "Normal");
+    EXPECT_TRUE(report.rankings[1].entries.empty());
+    EXPECT_EQ(report.rankings[2].entries.size(), 1u);
+}
+
+TEST(GameSessionTest, RankingsReportLoadFailureAsWarning) {
+    MockRandom random(5);
+    FakeScoreRepository repo;
+    repo.failOnLoad = true;
+    FixedClock clock;
+    const GameSession session(random, repo, clock);
+
+    const RankingReport report = session.rankings();
+
+    EXPECT_TRUE(report.rankings.empty());
+    EXPECT_EQ(report.warning.value_or(""), "Could not read past scores: permission denied");
+}

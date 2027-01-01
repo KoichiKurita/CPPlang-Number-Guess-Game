@@ -4,6 +4,7 @@
 
 #include <iosfwd>
 #include <string>
+#include <vector>
 
 class ConsoleUI : public IGameUI {
 public:
@@ -12,10 +13,12 @@ public:
     ConsoleUI(std::istream& in, std::ostream& out);
 
     std::string inputPlayerName() override;
-    Difficulty selectDifficulty() override;
+    MenuChoice selectMenu() override;
     int inputGuess(const Difficulty& diff) override;
     void handleEvent(const GameEvent& event) override;
     void showBestScore(const ScoreRecord& best, bool isNewRecord) override;
+    void showRanking(const std::string& difficulty,
+                     const std::vector<RankingEntry>& entries) override;
     bool askPlayAgain() override;
     void showWarning(const std::string& message) override;
 

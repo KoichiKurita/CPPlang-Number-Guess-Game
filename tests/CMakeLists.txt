@@ -28,6 +28,7 @@ add_executable(GameTests
     GameControllerTest.cpp
     GameSessionTest.cpp
     ConsoleUITest.cpp
+    LocalTimeTest.cpp
     RandomMTTest.cpp
     PlayerNameTest.cpp
     HighScoreTest.cpp

@@ -1,8 +1,10 @@
 #include "ui/ConsoleUI.h"
+#include "ui/LocalTime.h"
 #include <gtest/gtest.h>
 
 #include <sstream>
 #include <string>
+#include <variant>
 
 // std::istringstream / std::ostringstream を注入して ConsoleUI を検証する
 class ConsoleUITest : public ::testing::Test {
@@ -15,20 +17,30 @@ protected:
     ConsoleUI ui_{in_, out_};
 };
 
-TEST_F(ConsoleUITest, SelectDifficultyRetriesUntilValid) {
+TEST_F(ConsoleUITest, SelectMenuRetriesUntilValid) {
     setInput("9\n\nabc\n2\n");
 
-    EXPECT_EQ(ui_.selectDifficulty().name, "Normal");
-    EXPECT_NE(output().find("Please choose 1, 2 or 3."), std::string::npos);
+    const MenuChoice choice = ui_.selectMenu();
+
+    ASSERT_TRUE(std::holds_alternative<Difficulty>(choice));
+    EXPECT_EQ(std::get<Difficulty>(choice).name, "Normal");
+    EXPECT_NE(output().find("Please choose 1 to 4."), std::string::npos);
 }
 
-TEST_F(ConsoleUITest, SelectDifficultyShowsRangeAndLimit) {
+TEST_F(ConsoleUITest, SelectMenuReturnsShowRanking) {
+    setInput("4\n");
+
+    EXPECT_TRUE(std::holds_alternative<ShowRanking>(ui_.selectMenu()));
+}
+
+TEST_F(ConsoleUITest, SelectMenuShowsRangeAndLimit) {
     setInput("1\n");
-    ui_.selectDifficulty();
+    ui_.selectMenu();
 
     EXPECT_NE(output().find("1: Easy (1-10, 6 tries)\n"
                             "2: Normal (1-50, 9 tries)\n"
-                            "3: Hard (1-100, 10 tries)\n"),
+                            "3: Hard (1-100, 10 tries)\n"
+                            "4: Ranking\n"),
               std::string::npos);
 }
 
@@ -129,4 +141,25 @@ TEST_F(ConsoleUITest, AskPlayAgainThrowsOnEof) {
     setInput("");
 
     EXPECT_THROW(ui_.askPlayAgain(), InputClosedError);
+}
+
+// ---- ランキング ----
+TEST_F(ConsoleUITest, ShowRankingAlignsColumns) {
+    ui_.showRanking("Easy", {{1, {"Ko1", "Easy", 3}}, {10, {"ABCDEFGHIJKLMNOP", "Easy", 12}}});
+
+    EXPECT_EQ(output(), "\n--- Ranking: Easy ---\n"
+                        " 1. Ko1                3 attempts  -\n"
+                        "10. ABCDEFGHIJKLMNOP  12 attempts  -\n");
+}
+
+TEST_F(ConsoleUITest, ShowRankingWithLocalTime) {
+    ui_.showRanking("Easy", {{1, {"Ko1", "Easy", 3, 1793716507}}});
+
+    EXPECT_NE(output().find("attempts  " + formatLocalTime(1793716507) + "\n"), std::string::npos);
+}
+
+TEST_F(ConsoleUITest, ShowRankingWithoutRecords) {
+    ui_.showRanking("Hard", {});
+
+    EXPECT_EQ(output(), "\n--- Ranking: Hard ---\nNo records yet.\n");
 }
