@@ -1,5 +1,6 @@
 #include "GameWindow.h"
 
+#include "RankingDialog.h"
 #include "app/Messages.h"
 #include "domain/InputParser.h"
 #include "domain/PlayerName.h"
@@ -67,10 +68,16 @@ GameWindow::GameWindow(GameSession& session, const QString& scoreFileText, QWidg
     startButton_ = new QPushButton(QStringLiteral("Start"), this);
     startButton_->setObjectName(QStringLiteral("startButton"));
 
+    auto* rankingButton = new QPushButton(QStringLiteral("Ranking"), this);
+    rankingButton->setObjectName(QStringLiteral("rankingButton"));
+
+    auto* buttonRow = new QHBoxLayout;
+    buttonRow->addWidget(startButton_);
+    buttonRow->addWidget(rankingButton);
     auto* settings = new QFormLayout;
     settings->addRow(QStringLiteral("Name"), nameEdit_);
     settings->addRow(QStringLiteral("Difficulty"), difficultyBox_);
-    settings->addRow(QString(), startButton_);
+    settings->addRow(QString(), buttonRow);
 
     // ---- プレイ（予想の入力） ----
     guessEdit_ = new QLineEdit(this);
@@ -113,6 +120,7 @@ GameWindow::GameWindow(GameSession& session, const QString& scoreFileText, QWidg
     // ---- イベント ----
     connect(startButton_, &QPushButton::clicked, this, &GameWindow::startGame);
     connect(nameEdit_, &QLineEdit::returnPressed, this, &GameWindow::startGame);
+    connect(rankingButton, &QPushButton::clicked, this, &GameWindow::showRanking);
     connect(guessButton_, &QPushButton::clicked, this, &GameWindow::submitGuess);
     connect(guessEdit_, &QLineEdit::returnPressed, this, &GameWindow::submitGuess);
 
@@ -158,6 +166,12 @@ void GameWindow::submitGuess() {
     const GuessOutcome outcome = session_.submitGuess(value);
     guessEdit_->clear();
     showOutcome(value, outcome);
+}
+
+void GameWindow::showRanking() {
+    auto* dialog = new RankingDialog(session_.rankings(), difficultyBox_->currentIndex(), this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose); // 閉じたら破棄する
+    dialog->open();
 }
 
 void GameWindow::showOutcome(int value, const GuessOutcome& outcome) {

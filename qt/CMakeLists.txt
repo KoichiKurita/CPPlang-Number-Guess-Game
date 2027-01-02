@@ -6,6 +6,8 @@ set(CMAKE_AUTOMOC ON)   # Q_OBJECT を含むクラスのために moc を自動�
 # 画面（テストからも使うのでライブラリにする）
 add_library(ngg_gui
     GameWindow.cpp
+    RankingDialog.cpp
+    RankingModel.cpp
 )
 add_library(ngg::gui ALIAS ngg_gui)
 ngg_enable_clang_tidy(ngg_gui)
