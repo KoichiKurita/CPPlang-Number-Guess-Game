@@ -3,10 +3,15 @@
 #include "app/Messages.h"
 #include "domain/InputParser.h"
 #include "domain/PlayerName.h"
+#include "ui/LocalTime.h"
 
+#include <cstddef>
+#include <iomanip>
 #include <iostream>
+#include <string>
 #include <type_traits>
 #include <variant>
+#include <vector>
 
 namespace {
 
@@ -42,13 +47,26 @@ std::string ConsoleUI::inputPlayerName() {
     }
 }
 
-Difficulty ConsoleUI::selectDifficulty() {
+MenuChoice ConsoleUI::selectMenu() {
+    const auto difficulties = Difficulty::All();
+    const int rankingNumber = static_cast<int>(difficulties.size()) + 1;
     while (true) {
-        out_ << "1: Easy  2: Normal  3: Hard\n> " << std::flush;
-        if (auto diff = parseDifficulty(readLine())) {
+        for (std::size_t i = 0; i < difficulties.size(); ++i) {
+            const Difficulty& d = difficulties[i];
+            out_ << (i + 1) << ": " << d.name << " (" << d.min << "-" << d.max << ", "
+                 << d.maxAttempts << " tries)\n";
+        }
+        out_ << rankingNumber << ": Ranking\n> " << std::flush;
+
+        const std::string line = readLine();
+        if (auto diff = parseDifficulty(line)) {
             return *diff;
         }
-        out_ << "Please choose 1, 2 or 3.\n";
+        const ParseResult number = parseIntInRange(line, rankingNumber, rankingNumber);
+        if (std::holds_alternative<int>(number)) {
+            return ShowRanking{};
+        }
+        out_ << "Please choose 1 to " << rankingNumber << ".\n";
     }
 }
 
@@ -70,11 +88,13 @@ void ConsoleUI::handleEvent(const GameEvent& event) {
             using T = std::decay_t<decltype(e)>;
 
             if constexpr (std::is_same_v<T, TooSmall>) {
-                out_ << "Too small\n";
+                out_ << "Too small. Attempts left: " << e.attemptsLeft << "\n";
             } else if constexpr (std::is_same_v<T, TooLarge>) {
-                out_ << "Too large\n";
+                out_ << "Too large. Attempts left: " << e.attemptsLeft << "\n";
             } else if constexpr (std::is_same_v<T, Correct>) {
                 out_ << "Correct! Attempts: " << e.attempts << "\n";
+            } else if constexpr (std::is_same_v<T, GameOver>) {
+                out_ << "Game over! The answer was " << e.answer << ".\n";
             }
         },
         event);
@@ -86,6 +106,33 @@ void ConsoleUI::showBestScore(const ScoreRecord& best, bool isNewRecord) {
     }
     out_ << "Best for " << best.difficulty << ": " << best.attempts << " attempts by "
          << best.player << "\n";
+}
+
+void ConsoleUI::showRanking(const std::string& difficulty,
+                            const std::vector<RankingEntry>& entries) {
+    out_ << "\n--- Ranking: " << difficulty << " ---\n";
+    if (entries.empty()) {
+        out_ << "No records yet.\n";
+        return;
+    }
+    for (const RankingEntry& entry : entries) {
+        const ScoreRecord& record = entry.record;
+        // setw は次の1項目の幅だけを指定する。left / right は変更したら戻すまで続く
+        out_ << std::right << std::setw(2) << entry.rank << ". " << std::left
+             << std::setw(static_cast<int>(kMaxPlayerNameLength)) << record.player << std::right
+             << std::setw(4) << record.attempts << " attempts  "
+             << (record.playedAt ? formatLocalTime(*record.playedAt) : "-") << "\n";
+    }
+}
+
+bool ConsoleUI::askPlayAgain() {
+    while (true) {
+        out_ << "Play again? (y/n): " << std::flush;
+        if (const auto answer = parseYesNo(readLine())) {
+            return *answer;
+        }
+        out_ << "Please enter y or n.\n";
+    }
 }
 
 void ConsoleUI::showWarning(const std::string& message) {

@@ -4,8 +4,10 @@
 //   1. 成功したら、値は必ず [min, max] の範囲内
 //   2. 成功した値を文字列に戻して解析し直すと、同じ値になる
 //   3. 難易度の解析が成功したら、3 つの難易度のどれかになる
+//   4. 「はい／いいえ」の解析が成功したら、前後の空白を除いた先頭の文字と答えが一致する
 #include "domain/Difficulty.h"
 #include "domain/InputParser.h"
+#include "domain/StringUtil.h"
 
 #include <array>
 #include <cstddef>
@@ -50,6 +52,13 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
         if (difficulty->name != "Easy" && difficulty->name != "Normal" &&
             difficulty->name != "Hard") {
             std::abort(); // 性質 3 に違反
+        }
+    }
+
+    if (const auto yes = parseYesNo(text)) {
+        const char first = strutil::trim(text).front();
+        if (*yes != (first == 'y' || first == 'Y')) {
+            std::abort(); // 性質 4 に違反
         }
     }
     return 0;

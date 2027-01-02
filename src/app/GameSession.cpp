@@ -6,7 +6,8 @@
 #include <stdexcept>
 #include <utility>
 
-GameSession::GameSession(IRandom& random, IScoreRepository& repo) : random_(random), repo_(repo) {}
+GameSession::GameSession(IRandom& random, IScoreRepository& repo, IClock& clock)
+    : random_(random), repo_(repo), clock_(clock) {}
 
 void GameSession::start(std::string player, Difficulty diff) {
     const int answer = random_.generate(diff.min, diff.max);
@@ -24,8 +25,10 @@ GuessOutcome GameSession::submitGuess(int value) {
     state_ = next;
 
     GuessOutcome outcome{event, std::nullopt};
-    if (state_->finished) {
-        outcome.report = recordScore(ScoreRecord{player_, state_->diff.name, state_->attempts});
+    // スコアは正解したときだけ保存する（上限に達して終わった場合は保存しない）
+    if (state_->won) {
+        outcome.report = recordScore(
+            ScoreRecord{player_, state_->diff.name, state_->attempts, clock_.nowUnixSeconds()});
     }
     return outcome;
 }
@@ -43,6 +46,19 @@ const Difficulty& GameSession::difficulty() const {
 
 int GameSession::attempts() const {
     return state_ ? state_->attempts : 0;
+}
+
+RankingReport GameSession::rankings() const {
+    RankingReport report;
+    try {
+        const std::vector<ScoreRecord> records = repo_.loadAll();
+        for (const Difficulty& diff : Difficulty::All()) {
+            report.rankings.push_back({diff.name, rankScores(records, diff.name)});
+        }
+    } catch (const ScoreRepositoryError& e) {
+        report.warning = std::string("Could not read past scores: ") + e.what();
+    }
+    return report;
 }
 
 ScoreReport GameSession::recordScore(const ScoreRecord& record) {

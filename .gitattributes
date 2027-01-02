@@ -1,3 +1,7 @@
+# テキストファイルは、リポジトリでも手元でも LF に統一する
+# （Windows のエディタが CRLF で保存しても、コミットするときに LF に直す）
+* text=auto eol=lf
+
 # CMakeとMakefileを言語統計から除外する
 *Makefile* linguist-detectable=false
 *Cmake* linguist-detectable=false

@@ -24,26 +24,30 @@ classDiagram
         +int min
         +int max
         +string name
+        +int maxAttempts
         +Easy()$ Difficulty
         +Normal()$ Difficulty
         +Hard()$ Difficulty
+        +All()$ array~Difficulty~
     }
     class GameState {
         +Difficulty diff
         +int answer
         +int attempts
         +bool finished
+        +bool won
     }
     class GameEvent {
-        <<variant>>
-        TooSmall
-        TooLarge
+        TooSmall(attemptsLeft)
+        TooLarge(attemptsLeft)
         Correct(attempts)
+        GameOver(answer, attempts)
     }
     class ScoreRecord {
         +string player
         +string difficulty
         +int attempts
+        +optional~int64~ playedAt
     }
     class GameLogic {
         <<functions>>
@@ -63,12 +67,22 @@ classDiagram
         +bestScore(records, difficulty) optional~ScoreRecord~
         +isNewRecord(previousBest, attempts) bool
     }
+    class Ranking {
+        <<functions>>
+        +rankScores(records, difficulty, limit) vector~RankingEntry~
+    }
+    class Timestamp {
+        <<functions>>
+        +format(seconds) string
+        +parse(text) optional~int64~
+    }
 
     GameState *-- Difficulty
     GameLogic ..> GameState
     GameLogic ..> GameEvent
     InputParser ..> Difficulty
     HighScore ..> ScoreRecord
+    Ranking ..> ScoreRecord
 ```
 
 - 状態（`GameState`）は値として扱い、`guess` は**引数を変更せずに**「次の状態」と「イベント」を返します。
@@ -87,7 +101,7 @@ sequenceDiagram
     User->>UI: 名前・難易度
     UI->>D: parsePlayerName()
     UI->>S: start(player, difficulty)
-    loop 正解するまで
+    loop 正解するか、上限の回数に達するまで
         User->>UI: 予想した数
         UI->>D: parseGuess()
         Note over UI,D: 不正な入力はここで再入力させる
@@ -98,6 +112,8 @@ sequenceDiagram
             S->>R: loadAll()（過去の最高記録）
             S->>R: save(record)
             S-->>UI: GuessOutcome(event, ScoreReport)
+        else 上限に達した
+            S-->>UI: GuessOutcome(event)（保存しない）
         else 不正解
             S-->>UI: GuessOutcome(event)
         end
@@ -105,6 +121,10 @@ sequenceDiagram
 ```
 
 Console 版は `GameController` がこの流れをループで回し、Qt 版は `GameWindow` がボタンや Enter キーのイベントごとに `submitGuess` を 1 回呼びます。
+
+Console 版では、1 ゲームが終わるたびに `IGameUI::askPlayAgain` で続けるかを確認し、名前を引き継いで難易度の選択に戻ります。
+
+ランキングは `GameSession::rankings` が保存済みのスコアから作り、どちらの版も同じ結果を表示します。Console 版では、難易度の選択（`IGameUI::selectMenu`）でランキングが選ばれると、`GameController` が表示してから選択に戻ります。
 
 ## 4. エラー処理の方針
 
@@ -125,7 +145,7 @@ Console 版は `GameController` がこの流れをループで回し、Qt 版は
 ## 5. 主な設計判断
 
 ### ポートを app 層に置く
-`IRandom` / `IScoreRepository` / `IGameUI` は、それを**使う側**の app 層が定義し、infra と ui が実装します。app は具体的な実装を知らないので、テストでは Mock / Fake に差し替えられます（依存性逆転の原則）。
+`IRandom` / `IScoreRepository` / `IGameUI` / `IClock` は、それを**使う側**の app 層が定義し、infra と ui が実装します。app は具体的な実装を知らないので、テストでは Mock / Fake に差し替えられます（依存性逆転の原則）。乱数や現在時刻のように、実行のたびに変わるものもポートの向こうに置くことで、テストの結果を毎回同じにしています。
 
 ### ゲーム進行を「1 手ずつ」の API にする
 当初の `GameController::run()` は「入力を待って返る」同期ループで、GUI のイベントループと両立しませんでした。そこで `GameSession`（`start` / `submitGuess`）に分離し、入力の待ち方を呼び出し側に任せました。分離の前後で `GameControllerTest` は変更せずにすべて成功しており、外から見た振る舞いを変えていないことを確認しています。
@@ -135,6 +155,9 @@ Console 版は `GameController` がこの流れをループで回し、Qt 版は
 
 ### スコアの保存形式に CSV を使う
 人が読めて、表計算ソフトでも開けることを優先しました。その代わり、区切り文字の混入と CSV インジェクションへの対策（エスケープ・許可リスト・読み込み時の再検証）を必須にしています。
+
+### ランキングの計算と表示を分ける
+並べ替え・順位付け・件数の制限は domain の `rankScores` だけが行います。Qt 版は Model/View を使い、`RankingModel`（`QAbstractTableModel`）は結果を表の行と列に対応付けるだけなので、画面を作らなくてもモデルをテストできます。日時は UTC で保存し、表示するときにだけ PC のタイムゾーンに変換します。保存したファイルを別のタイムゾーンの PC で開いても、正しい時刻になります。
 
 ### テストダブルの使い分け
 

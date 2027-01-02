@@ -1,5 +1,6 @@
 #include "GameWindow.h"
 
+#include "RankingDialog.h"
 #include "app/Messages.h"
 #include "domain/InputParser.h"
 #include "domain/PlayerName.h"
@@ -27,11 +28,14 @@ QString describe(const GameEvent& event) {
         [](auto&& e) -> QString {
             using T = std::decay_t<decltype(e)>;
             if constexpr (std::is_same_v<T, TooSmall>) {
-                return QStringLiteral("Too small");
+                return QStringLiteral("Too small. Attempts left: %1").arg(e.attemptsLeft);
             } else if constexpr (std::is_same_v<T, TooLarge>) {
-                return QStringLiteral("Too large");
-            } else {
+                return QStringLiteral("Too large. Attempts left: %1").arg(e.attemptsLeft);
+            } else if constexpr (std::is_same_v<T, Correct>) {
                 return QStringLiteral("Correct! Attempts: %1").arg(e.attempts);
+            } else {
+                static_assert(std::is_same_v<T, GameOver>, "unhandled GameEvent");
+                return QStringLiteral("Game over! The answer was %1.").arg(e.answer);
             }
         },
         event);
@@ -54,17 +58,26 @@ GameWindow::GameWindow(GameSession& session, const QString& scoreFileText, QWidg
     difficultyBox_ = new QComboBox(this);
     difficultyBox_->setObjectName(QStringLiteral("difficultyBox"));
     for (const auto& d : difficulties_) {
-        difficultyBox_->addItem(
-            QStringLiteral("%1 (%2-%3)").arg(QString::fromStdString(d.name)).arg(d.min).arg(d.max));
+        difficultyBox_->addItem(QStringLiteral("%1 (%2-%3, %4 tries)")
+                                    .arg(QString::fromStdString(d.name))
+                                    .arg(d.min)
+                                    .arg(d.max)
+                                    .arg(d.maxAttempts));
     }
 
     startButton_ = new QPushButton(QStringLiteral("Start"), this);
     startButton_->setObjectName(QStringLiteral("startButton"));
 
+    auto* rankingButton = new QPushButton(QStringLiteral("Ranking"), this);
+    rankingButton->setObjectName(QStringLiteral("rankingButton"));
+
+    auto* buttonRow = new QHBoxLayout;
+    buttonRow->addWidget(startButton_);
+    buttonRow->addWidget(rankingButton);
     auto* settings = new QFormLayout;
     settings->addRow(QStringLiteral("Name"), nameEdit_);
     settings->addRow(QStringLiteral("Difficulty"), difficultyBox_);
-    settings->addRow(QString(), startButton_);
+    settings->addRow(QString(), buttonRow);
 
     // ---- プレイ（予想の入力） ----
     guessEdit_ = new QLineEdit(this);
@@ -107,6 +120,7 @@ GameWindow::GameWindow(GameSession& session, const QString& scoreFileText, QWidg
     // ---- イベント ----
     connect(startButton_, &QPushButton::clicked, this, &GameWindow::startGame);
     connect(nameEdit_, &QLineEdit::returnPressed, this, &GameWindow::startGame);
+    connect(rankingButton, &QPushButton::clicked, this, &GameWindow::showRanking);
     connect(guessButton_, &QPushButton::clicked, this, &GameWindow::submitGuess);
     connect(guessEdit_, &QLineEdit::returnPressed, this, &GameWindow::submitGuess);
 
@@ -129,7 +143,10 @@ void GameWindow::startGame() {
     historyList_->clear();
     bestLabel_->clear();
     setPlaying(true);
-    setMessage(QStringLiteral("Guess a number between %1 and %2.").arg(diff.min).arg(diff.max));
+    setMessage(QStringLiteral("Guess a number between %1 and %2. You have %3 tries.")
+                   .arg(diff.min)
+                   .arg(diff.max)
+                   .arg(diff.maxAttempts));
     guessEdit_->setFocus();
 }
 
@@ -151,6 +168,12 @@ void GameWindow::submitGuess() {
     showOutcome(value, outcome);
 }
 
+void GameWindow::showRanking() {
+    auto* dialog = new RankingDialog(session_.rankings(), difficultyBox_->currentIndex(), this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose); // 閉じたら破棄する
+    dialog->open();
+}
+
 void GameWindow::showOutcome(int value, const GuessOutcome& outcome) {
     const QString text = describe(outcome.event);
     historyList_->addItem(
@@ -158,9 +181,12 @@ void GameWindow::showOutcome(int value, const GuessOutcome& outcome) {
     historyList_->scrollToBottom();
     setMessage(text);
 
-    if (outcome.report) {
+    // 正解またはゲームオーバーで終了した（スコアの報告は正解したときだけある）
+    if (!session_.isPlaying()) {
         setPlaying(false);
-        showReport(*outcome.report);
+        if (outcome.report) {
+            showReport(*outcome.report);
+        }
         startButton_->setFocus();
     }
 }

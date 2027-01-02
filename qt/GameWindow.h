@@ -26,6 +26,7 @@ public:
 private:
     void startGame();
     void submitGuess();
+    void showRanking();
     void showOutcome(int value, const GuessOutcome& outcome);
     void showReport(const ScoreReport& report);
     void setPlaying(bool playing);
