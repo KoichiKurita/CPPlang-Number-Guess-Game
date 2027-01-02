@@ -28,6 +28,7 @@ classDiagram
         +Easy()$ Difficulty
         +Normal()$ Difficulty
         +Hard()$ Difficulty
+        +All()$ array~Difficulty~
     }
     class GameState {
         +Difficulty diff
@@ -66,6 +67,10 @@ classDiagram
         +bestScore(records, difficulty) optional~ScoreRecord~
         +isNewRecord(previousBest, attempts) bool
     }
+    class Ranking {
+        <<functions>>
+        +rankScores(records, difficulty, limit) vector~RankingEntry~
+    }
     class Timestamp {
         <<functions>>
         +format(seconds) string
@@ -77,6 +82,7 @@ classDiagram
     GameLogic ..> GameEvent
     InputParser ..> Difficulty
     HighScore ..> ScoreRecord
+    Ranking ..> ScoreRecord
 ```
 
 - 状態（`GameState`）は値として扱い、`guess` は**引数を変更せずに**「次の状態」と「イベント」を返します。
@@ -118,6 +124,8 @@ Console 版は `GameController` がこの流れをループで回し、Qt 版は
 
 Console 版では、1 ゲームが終わるたびに `IGameUI::askPlayAgain` で続けるかを確認し、名前を引き継いで難易度の選択に戻ります。
 
+ランキングは `GameSession::rankings` が保存済みのスコアから作り、どちらの版も同じ結果を表示します。Console 版では、難易度の選択（`IGameUI::selectMenu`）でランキングが選ばれると、`GameController` が表示してから選択に戻ります。
+
 ## 4. エラー処理の方針
 
 失敗の種類によって、表し方と扱う場所を分けています。
@@ -147,6 +155,9 @@ Console 版では、1 ゲームが終わるたびに `IGameUI::askPlayAgain` で
 
 ### スコアの保存形式に CSV を使う
 人が読めて、表計算ソフトでも開けることを優先しました。その代わり、区切り文字の混入と CSV インジェクションへの対策（エスケープ・許可リスト・読み込み時の再検証）を必須にしています。
+
+### ランキングの計算と表示を分ける
+並べ替え・順位付け・件数の制限は domain の `rankScores` だけが行います。Qt 版は Model/View を使い、`RankingModel`（`QAbstractTableModel`）は結果を表の行と列に対応付けるだけなので、画面を作らなくてもモデルをテストできます。日時は UTC で保存し、表示するときにだけ PC のタイムゾーンに変換します。保存したファイルを別のタイムゾーンの PC で開いても、正しい時刻になります。
 
 ### テストダブルの使い分け
 

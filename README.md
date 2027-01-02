@@ -19,7 +19,7 @@
 |---|---|
 | 設計 | レイヤードアーキテクチャ＋ポート&アダプタ。ゲームのルールは I/O を持たない純粋関数 |
 | UI | 同じロジックを **Console 版** と **Qt 6 版（GUI）** で共有 |
-| テスト | GoogleTest / Qt Test で **105 件**（純粋関数・テストダブル・実ファイル・画面操作・アーキテクチャテスト）。カバレッジを Codecov で計測 |
+| テスト | GoogleTest / Qt Test で **119 件**（純粋関数・テストダブル・実ファイル・画面操作・アーキテクチャテスト）。カバレッジを Codecov で計測 |
 | CI | Windows（MinGW / MSVC）・Linux（GCC / Clang）の **7 ジョブ**。Linux では AddressSanitizer / UBSan |
 | 品質 | 警告をエラー扱い（`-Wall -Wextra -Wpedantic -Wconversion` ほか、MSVC は `/W4 /permissive-`）、clang-tidy による静的解析、clang-format による書式の統一 |
 | セキュリティ | 入力の許可リスト検証、CSV インジェクション対策（多層防御）、CI の最小権限 |
@@ -32,6 +32,7 @@
 3. 数を予想すると「Too small / Too large」のヒントと、残りの回数が表示されます。
 4. 正解すると記録が保存され、難易度ごとの最高記録（最少回数）が表示されます。上限の回数までに当てられなければゲームオーバーで、答えが表示されます（記録は保存されません）。
 5. Console 版では、終わると続けて遊ぶかを聞かれます（`y` / `n`）。名前は引き継がれ、難易度は選び直せます。Qt 版では、Start を押すと次のゲームを始められます。
+6. ランキング（難易度ごとの上位 10 件）は、Console 版では難易度の選択で `4`、Qt 版では Ranking ボタンで表示できます。同じ回数なら同じ順位とし、日時は PC のタイムゾーンで表示します。
 
 スコアは次の場所に CSV で保存されます（環境変数 `NGG_SCORE_FILE` で変更できます）。
 
@@ -161,7 +162,7 @@ flowchart TD
     qt["qt<br/>GameWindow"]
     infra["infra<br/>RandomMT / CsvScoreRepository"]
     app["app<br/>GameSession / GameController<br/>ports: IGameUI / IRandom / IScoreRepository"]
-    domain["domain<br/>GameLogic / InputParser / PlayerName / HighScore<br/>純粋関数・I/O なし"]
+    domain["domain<br/>GameLogic / InputParser / PlayerName / HighScore / Ranking<br/>純粋関数・I/O なし"]
 
     root --> ui
     root --> qt
@@ -182,15 +183,15 @@ flowchart TD
 
 ## 品質保証
 
-### テスト（105 件）
+### テスト（119 件）
 
 | 対象 | テスト | 手法 |
 |---|---|---|
-| domain | `GameLogicTest` / `InputParserTest` / `PlayerNameTest` / `HighScoreTest` / `TimestampTest` | 純粋関数の入出力・境界値（うるう年・存在しない日付など） |
+| domain | `GameLogicTest` / `InputParserTest` / `PlayerNameTest` / `HighScoreTest` / `RankingTest` / `TimestampTest` | 純粋関数の入出力・境界値（うるう年・存在しない日付など） |
 | app | `GameSessionTest` / `GameControllerTest` | Mock / Fake の注入（乱数・保存先・時計）、失敗の再現 |
 | infra | `RandomMTTest` / `CsvTest` / `CsvScoreRepositoryTest` | シード固定、ラウンドトリップ、一時フォルダの実ファイル |
-| ui | `ConsoleUITest` | `std::istringstream` / `std::ostringstream` の注入 |
-| qt | `GameWindowTest`（Qt Test） | 文字入力・クリック・Enter による画面操作（CI では offscreen） |
+| ui | `ConsoleUITest` / `LocalTimeTest` | `std::istringstream` / `std::ostringstream` の注入 |
+| qt | `GameWindowTest` / `RankingDialogTest`（Qt Test） | 文字入力・クリック・Enter による画面操作（CI では offscreen）、`QAbstractItemModelTester` によるモデルの検査 |
 | 構成 | `LayerDependencies` | レイヤー間の依存ルール違反と相対インクルードを検出 |
 
 ### カバレッジ
@@ -273,7 +274,7 @@ mkdir -p work && ./build/fuzz/fuzz/fuzz_csv -max_total_time=60 work fuzz/corpus/
 │   ├── infra/    乱数・CSV の保存・保存先の決定
 │   ├── ui/       Console 版 UI
 │   └── main.cpp  Console 版の Composition Root
-├── qt/           Qt 版 GUI（GameWindow / main.cpp / tests）
+├── qt/           Qt 版 GUI（GameWindow / RankingDialog / RankingModel / main.cpp / tests）
 ├── tests/        GoogleTest のテストとテストダブル
 ├── fuzz/         libFuzzer のファジング用の関数とシードの入力
 ├── cmake/        警告設定・サニタイザ・アーキテクチャテスト
